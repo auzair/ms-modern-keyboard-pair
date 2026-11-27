@@ -162,13 +162,23 @@ def greeter_display():
     display = socket.socket(socket.AF_UNIX)
     try:
         uid = pwd.getpwnam("plasmalogin").pw_uid
+        bus = dbus.SystemBus()
+        seat = bus.get_object("org.freedesktop.login1", "/org/freedesktop/login1/seat/seat0")
+        _, session = seat.Get("org.freedesktop.login1.Seat", "ActiveSession",
+                              dbus_interface="org.freedesktop.DBus.Properties")
+        active = bus.get_object("org.freedesktop.login1", session)
+        properties = active.GetAll("org.freedesktop.login1.Session",
+                                   dbus_interface="org.freedesktop.DBus.Properties")
+        if properties.get("Class") != "greeter" or properties["User"][0] != uid:
+            display.close()
+            return None
         display.settimeout(0.2)
         display.connect(f"/run/user/{uid}/mskbd-preview.sock")
         credentials = display.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12)
         if struct.unpack("3i", credentials)[1] == uid:
             display.sendall(b"S")
             return display
-    except (OSError, KeyError):
+    except (OSError, KeyError, dbus.DBusException):
         pass
     display.close()
 
@@ -197,14 +207,16 @@ def run():
             process.stdin.write(scan(peer, control, data))
             process.stdin.flush()
             result = receive(process.stdout, 4)
-            peer.sendall(result)
             if op == b"V":
                 if display:
                     try:
                         display.sendall(result + receive(process.stdout, 9856))
+                        time.sleep(1)
                     except (OSError, EOFError):
                         pass
+                peer.sendall(result)
                 return
+            peer.sendall(result)
             if int.from_bytes(result, "little") == 100:
                 n = receive(process.stdout, 4)
                 length = int.from_bytes(n, "little")

@@ -33,7 +33,7 @@ int main(void) {
   if (!dll)
     return 1;
   LOAD(GetDefaultParam, (void *, void *));
-  LOAD(PreprocessImage, (U, U, U, Image *));
+  LOAD(PreprocessImage, (U, Image *));
   LOAD(Create, (U *, void *));
   LOAD(EnrolStart, (U));
   LOAD(EnrolAddImage, (U, void *, Image *));
@@ -64,7 +64,7 @@ int main(void) {
     return 7;
   while (read_exact(pixels, sizeof pixels)) {
     if (op == 'P') {
-      if (PreprocessImage(engine, 0, 0, &image) || !output(pixels, IMAGE_BYTES))
+      if (PreprocessImage(engine, &image) || !output(pixels, IMAGE_BYTES))
         return 13;
       continue;
     }
@@ -79,7 +79,7 @@ int main(void) {
         return 8;
       if (op == 'G') {
         CopyMemory(pixels, original, IMAGE_BYTES);
-        if (PreprocessImage(engine, 0, 0, &image) || !output(pixels, IMAGE_BYTES))
+        if (PreprocessImage(engine, &image) || !output(pixels, IMAGE_BYTES))
           return 13;
       }
       return 0;
