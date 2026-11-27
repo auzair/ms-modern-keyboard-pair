@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 [ "$#" = 1 ] || { echo "Usage: sudo ./build-engine.sh /path/to/64bit-installer.exe (or extracted DLL)" >&2; exit 2; }
-[ "$(id -u)" = 0 ] && [ "$(uname -m)" = x86_64 ] || { echo "Run as root on x86-64 Linux" >&2; exit 1; }
+[ "$(uname -m)" = x86_64 ] || { echo "Build on x86-64 Linux" >&2; exit 1; }
 src=$(dirname "$(realpath "$0")")
 tmp=$(mktemp -d)
 trap 'rm -r -- "$tmp"' EXIT

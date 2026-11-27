@@ -1,0 +1,14 @@
+[Unit]
+Description=Fingerprint preview during Plasma Login verification
+ConditionUser=plasmalogin
+PartOf=plasma-login-wayland.target
+After=plasma-login-kwin_wayland.service
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/local/libexec/mskbd-fpc/viewer.py --greeter
+Restart=on-failure
+LimitCORE=0
+UMask=0077
+
+[Install]
+WantedBy=plasma-login-wayland.target

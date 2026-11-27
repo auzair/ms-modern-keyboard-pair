@@ -71,3 +71,5 @@ Windows identifies the pairing collection by vendor usage page `0xFF05` and usag
 ## Compatibility
 
 The pairing procedure worked on Fedora x86-64 with BlueZ 5.88 and an Intel Bluetooth controller. Other distributions and service managers have setup instructions here but have not been tested on hardware. The tool expects Linux hidraw, Bluetooth HCI user channels, an adapter with a public Bluetooth address, and the standard BlueZ storage directory at `/var/lib/bluetooth`. Only USB model `045e:0815` is supported.
+
+[Live USB and Bluetooth fingerprint viewer and optional Plasma Login preview](fingerprint/README.md#live-usb-and-bluetooth-ridge-viewer)

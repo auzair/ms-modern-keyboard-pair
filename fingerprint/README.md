@@ -111,3 +111,28 @@ sudo systemctl restart fprintd
 This leaves saved templates and the Bluetooth pairing in place. To remove the optional files as well, remove the two `mskbd-fpc` unit files from `/etc/systemd/system`, `/etc/mskbd-fpc.conf`, `/usr/local/libexec/mskbd-fpc/broker.py`, and `/usr/local/lib/mskbd-fpc/libfprint-2.so.2`, then run `sudo systemctl daemon-reload` and `sudo podman image rm localhost/mskbd-fpc-engine:1`. On SELinux installations remove the local file-context entry with `sudo semanage fcontext -d '/run/mskbd-fpc/engine\.sock'` before `sudo semodule -r mskbd_fpc`. Restore any PAM feature you enabled solely for this keyboard using the same distribution tool.
 
 [Implementation, protocol traces, and primary references](REFERENCES.md)
+
+## Live USB and Bluetooth ridge viewer
+
+On x86-64 Linux install Python 3 with PyGObject, GTK 4, Pillow, PyUSB and dbus-python. Use the same Microsoft installer and Podman engine as above. Build the image as your **desktop user** for the viewer, or copy an updated root-built image into your own Podman storage. From this directory:
+
+```sh
+sudo podman save localhost/mskbd-fpc-engine:1 | podman load
+python3 viewer.py --address "$address"
+```
+
+Close other fingerprint applications first. The viewer checks for USB product 045e:0815 before each scan and otherwise connects to the paired wireless typing address. Plug or unplug between touches. Your account needs access to the USB device through the local seat or a device-specific udev rule. A touch produces one corrected grayscale image. Close the viewer before using fingerprint authentication. The application keeps pixels in memory only.
+
+### Optional Plasma Login preview
+
+This preview accompanies **Bluetooth** fprintd verification in KDE Plasma Login Manager. The greeter shows a touch prompt, then the corrected scan and match status briefly. People looking at the sign-in display can see the ridges. The socket lives in the greeter account’s private runtime directory. Both ends check the peer account. Password authentication and the distribution's PAM configuration are independent of this display.
+
+Install the current engine and broker using the fingerprint instructions above. Install the viewer dependencies system-wide so the greeter can load them. On systems with the `plasmalogin` account and `plasma-login-wayland.target`, run from this directory:
+
+```sh
+sudo install -m 0644 viewer.py /usr/local/libexec/mskbd-fpc/viewer.py
+sudo install -Dm 0644 mskbd-login-preview.service /etc/systemd/user/mskbd-login-preview.service
+sudo systemctl --global enable mskbd-login-preview.service
+```
+
+The service starts in the next greeter session. Select your account and start fingerprint authentication. The existing broker supplies the verification image so the greeter does not make a second capture. Other greeters and the Plasma session locker need their own display integration. To remove the preview, run `sudo systemctl --global disable mskbd-login-preview.service` and remove the installed preview unit. Close the desktop viewer before testing login.

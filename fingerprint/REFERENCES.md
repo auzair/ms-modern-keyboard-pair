@@ -60,3 +60,7 @@ objdump -d -M intel keyboardbluetoothfingerprintdriver.dll | less
 ```
 
 The repository contains the Linux integration source, the source for the Windows ABI bridge, service definitions, SELinux policy and the local build recipe. The Microsoft binaries, fingerprint templates and pairing keys are excluded. The libfprint adapter carries its LGPL-2.1-or-later notice. [License text](COPYING.libfprint)
+
+## Live scan correction
+
+On the tested keyboard, repeated horizontal discontinuities appeared in raw images over both transports, including USB frames that passed their CRC check. Running the same pixels through the engine export `FpcBioPreprocessImage(engine, 0, 0, &image)` before display reduced the repeating bands. This comparison localizes the visible change to image processing. It does not establish the engine’s internal calibration algorithm. The viewer uses a 112 × 88 single-channel image and applies contrast stretching after preprocessing. The verification preview processes a separate copy after the identification call. [Transport and viewer source](viewer.py) · [Engine bridge](vendor.c)

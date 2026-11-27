@@ -1,5 +1,6 @@
 import binascii
 import os
+import pwd
 import secrets
 import select
 import socket
@@ -136,14 +137,8 @@ def receive(stream, count):
     return bytes(data)
 
 
-def run():
-    control, data = discover(os.environ["MSKBD_ADDRESS"])
-    peer = socket.socket(fileno=os.dup(0))
-    client = peer.makefile("rwb", buffering=0)
-    op = receive(client, 1)
-    if op not in (b"E", b"V"):
-        raise ValueError("unknown operation")
-    args = [
+def engine_command():
+    return [
         "/usr/bin/podman",
         "run",
         "--pull=never",
@@ -161,9 +156,34 @@ def run():
         "--memory=768m",
         "localhost/mskbd-fpc-engine:1",
     ]
-    process = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+
+
+def greeter_display():
+    display = socket.socket(socket.AF_UNIX)
     try:
-        process.stdin.write(op)
+        uid = pwd.getpwnam("plasmalogin").pw_uid
+        display.settimeout(0.2)
+        display.connect(f"/run/user/{uid}/mskbd-preview.sock")
+        credentials = display.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12)
+        if struct.unpack("3i", credentials)[1] == uid:
+            display.sendall(b"S")
+            return display
+    except (OSError, KeyError):
+        pass
+    display.close()
+
+
+def run():
+    control, data = discover(os.environ["MSKBD_ADDRESS"])
+    peer = socket.socket(fileno=os.dup(0))
+    client = peer.makefile("rwb", buffering=0)
+    op = receive(client, 1)
+    if op not in (b"E", b"V"):
+        raise ValueError("unknown operation")
+    display = greeter_display() if op == b"V" else None
+    process = subprocess.Popen(engine_command(), stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    try:
+        process.stdin.write(b"G" if display else op)
         if op == b"V":
             n = receive(client, 4)
             length = int.from_bytes(n, "little")
@@ -179,6 +199,11 @@ def run():
             result = receive(process.stdout, 4)
             peer.sendall(result)
             if op == b"V":
+                if display:
+                    try:
+                        display.sendall(result + receive(process.stdout, 9856))
+                    except (OSError, EOFError):
+                        pass
                 return
             if int.from_bytes(result, "little") == 100:
                 n = receive(process.stdout, 4)
@@ -190,6 +215,8 @@ def run():
             time.sleep(0.9)
         raise RuntimeError("enrollment did not finish")
     finally:
+        if display:
+            display.close()
         process.stdin.close()
         try:
             process.wait(timeout=10)

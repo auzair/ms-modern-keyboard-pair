@@ -33,6 +33,7 @@ int main(void) {
   if (!dll)
     return 1;
   LOAD(GetDefaultParam, (void *, void *));
+  LOAD(PreprocessImage, (U, U, U, Image *));
   LOAD(Create, (U *, void *));
   LOAD(EnrolStart, (U));
   LOAD(EnrolAddImage, (U, void *, Image *));
@@ -48,7 +49,7 @@ int main(void) {
   int op = getchar();
   if (GetDefaultParam(params, description) || Create(&engine, params))
     return 3;
-  if (op == 'V') {
+  if (op == 'V' || op == 'G') {
     if (!read_exact(&length, 4) || !length || length > MAX_TEMPLATE)
       return 4;
     void *data = malloc(length);
@@ -56,18 +57,32 @@ int main(void) {
         TemplateLoad(engine, &templ, data, length))
       return 5;
     free(data);
-  } else if (op != 'E' || EnrolStart(engine))
+  } else if ((op != 'E' && op != 'P') || EnrolStart(engine))
     return 6;
   U ready = 0;
   if (!output(&ready, 4))
     return 7;
   while (read_exact(pixels, sizeof pixels)) {
+    if (op == 'P') {
+      if (PreprocessImage(engine, 0, 0, &image) || !output(pixels, IMAGE_BYTES))
+        return 13;
+      continue;
+    }
     ZeroMemory(result, sizeof result);
-    if (op == 'V') {
+    if (op == 'V' || op == 'G') {
+      uint8_t original[IMAGE_BYTES];
+      if (op == 'G') CopyMemory(original, pixels, IMAGE_BYTES);
       if (IdentifyImage(engine, result, &image, &templ, 1, info))
         return 8;
       U match = (result[0] == 1 && result[6] == 0);
-      return !output(&match, 4);
+      if (!output(&match, 4))
+        return 8;
+      if (op == 'G') {
+        CopyMemory(pixels, original, IMAGE_BYTES);
+        if (PreprocessImage(engine, 0, 0, &image) || !output(pixels, IMAGE_BYTES))
+          return 13;
+      }
+      return 0;
     }
     if (EnrolAddImage(engine, result, &image))
       return 9;
