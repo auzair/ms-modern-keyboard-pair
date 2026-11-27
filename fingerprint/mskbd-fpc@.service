@@ -1,0 +1,12 @@
+[Unit]
+Description=Microsoft keyboard fingerprint operation
+[Service]
+EnvironmentFile=/etc/mskbd-fpc.conf
+ExecStart=/usr/bin/python3 -I /usr/local/libexec/mskbd-fpc/broker.py
+StandardInput=socket
+StandardOutput=null
+StandardError=journal
+UMask=0077
+LimitCORE=0
+TimeoutStopSec=15
+RuntimeMaxSec=15min

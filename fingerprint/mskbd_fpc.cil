@@ -1,0 +1,7 @@
+(type mskbd_engine_run_t)
+(roletype object_r mskbd_engine_run_t)
+(typeattributeset file_type (mskbd_engine_run_t))
+(typeattributeset non_auth_file_type (mskbd_engine_run_t))
+(allow fprintd_t mskbd_engine_run_t (sock_file (getattr write)))
+(allow fprintd_t unconfined_service_t (unix_stream_socket (connectto)))
+(allow init_t mskbd_engine_run_t (sock_file (create getattr setattr unlink)))

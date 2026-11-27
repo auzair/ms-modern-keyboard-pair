@@ -1,0 +1,14 @@
+FROM docker.io/library/alpine:3.24 AS build
+RUN apk add --no-cache mingw-w64-gcc
+COPY vendor.c /src/vendor.c
+RUN x86_64-w64-mingw32-gcc -Wall -O2 /src/vendor.c -o /mskbd-vendor.exe
+
+FROM docker.io/library/alpine:3.24
+RUN apk add --no-cache wine && adduser -D -u 14000 fpc
+COPY --from=build /mskbd-vendor.exe /opt/mskbd/
+COPY keyboardbluetoothfingerprintengine.dll /opt/mskbd/
+USER 14000:14000
+ENV HOME=/home/fpc WINEDEBUG=-all WINEPREFIX=/home/fpc/.wine
+WORKDIR /opt/mskbd
+RUN wineboot --init && wineserver -w
+ENTRYPOINT ["/usr/bin/wine","/opt/mskbd/mskbd-vendor.exe"]

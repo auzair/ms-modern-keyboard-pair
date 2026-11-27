@@ -1,0 +1,10 @@
+[Unit]
+Description=Microsoft keyboard fingerprint engine socket
+[Socket]
+ListenStream=/run/mskbd-fpc/engine.sock
+Accept=yes
+SocketMode=0600
+DirectoryMode=0700
+MaxConnections=2
+[Install]
+WantedBy=sockets.target

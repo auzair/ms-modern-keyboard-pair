@@ -1,6 +1,6 @@
 # Pair the Microsoft Modern Keyboard with Fingerprint ID on Linux
 
-This tool pairs the rechargeable Microsoft Modern Keyboard with Fingerprint ID (USB ID `045e:0815`) over Bluetooth using its USB data cable. You need the keyboard, a Linux computer with Bluetooth Low Energy, an internet connection for setup, and administrator access. Fingerprint sign-in requires a separate driver.
+This tool pairs the rechargeable Microsoft Modern Keyboard with Fingerprint ID (USB ID `045e:0815`) over Bluetooth using its USB data cable. You need the keyboard, a Linux computer with Bluetooth Low Energy, an internet connection for setup, and administrator access. After wireless typing works, you can install the optional Bluetooth fingerprint driver, enroll a finger in Plasma or with fprintd, and test login. [Fingerprint setup](fingerprint/README.md)
 
 ## 1. Install the prerequisites
 
@@ -61,6 +61,12 @@ bluetoothctl info ADDRESS
 ```
 
 Look for `Paired: yes` and `Connected: yes`. Typing with USB unplugged confirms the wireless input works. You can wake a sleeping keyboard with Shift and use its saved pairing again.
+
+## Refresh pairing or recover automatic reconnect
+
+Use the same adapter that will handle wireless typing. Leave the keyboard switched on and plugged into a USB data port through the entire pairing command. Wait for **Bond received and authenticated=True** and the final unplug message. If the cable handshake times out, switch the keyboard off, pause briefly, turn it on with USB still connected, and rerun the pairing command. Once unplugged, wake it with Shift and check the **wireless keyboard address** printed by the tool. If your unit reports two different addresses, BlueZ can show two entries. Removing either as a duplicate can break the saved pairing or reconnection. To refresh the bond, repeat step 3 over USB. The tool updates both records when the addresses differ.
+
+Windows identifies the pairing collection by vendor usage page `0xFF05` and usage `0x01`. The Linux tool exchanges reports `0x24` and `0x27` through hidraw. The cable setup includes the local adapter address. Ordinary Bluetooth discovery alone skips that exchange. [Pairing protocol, driver offsets, and primary sources](fingerprint/REFERENCES.md)
 
 ## Compatibility
 
