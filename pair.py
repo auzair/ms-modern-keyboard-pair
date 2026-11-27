@@ -2,7 +2,7 @@ import asyncio
 import fcntl
 import argparse
 import subprocess
-from install_bond import install
+from install_bond import install, usb_address
 import os
 from pathlib import Path
 import shutil
@@ -56,7 +56,7 @@ def usb_handshake(host):
         key = material[6:22]
         if not any(key):
             raise RuntimeError("Keyboard returned an empty pairing value")
-        return peer, key
+        return peer, usb_address(identity[1:]), key
     finally:
         os.close(fd)
 
@@ -66,7 +66,7 @@ async def pair(index):
         device = Device(name="Linux", host=Host(transport.source, transport.sink))
         await device.power_on()
         host = device.public_address
-        peer, key = usb_handshake(host)
+        peer, wireless, key = usb_handshake(host)
         device.pairing_config_factory = lambda connection: PairingConfig(
             sc=False,
             mitm=True,
@@ -85,7 +85,8 @@ async def pair(index):
                 raise RuntimeError("Remote did not distribute a usable bond key")
             if not connection.authenticated:
                 raise RuntimeError("Unauthenticated pairing")
-            install(host.to_string(False), connection.peer_address.to_string(False), keys.to_dict())
+            install(host.to_string(False), connection.peer_address.to_string(False),
+                    wireless, keys.to_dict())
             print(f"Bond received and authenticated={connection.authenticated}", flush=True)
         finally:
             if connection.handle in device.connections:
@@ -134,4 +135,4 @@ if __name__ == "__main__":
             subprocess.run(["btmgmt", "--index", str(args.index), "power", "on"], check=True)
         else:
             print("Restart bluetoothd and power on the controller.")
-    print("Unplug the keyboard, press Shift, and connect to the printed peer in Bluetooth settings.")
+    print("Unplug the keyboard and tap Shift once. BlueZ should reconnect automatically.")

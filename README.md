@@ -48,16 +48,15 @@ Bluetooth devices on the computer briefly disconnect during pairing. Use SSH or 
 sudo .venv/bin/python pair.py
 ```
 
-The default adapter is `hci0`. If you have several, run `sudo btmgmt info` to identify the one you want. For `hci1`, run `sudo .venv/bin/python pair.py --index 1`. The tool reads the keyboard's temporary pairing key over USB, pairs with the selected adapter, and saves the bond for BlueZ.
+The default adapter is `hci0`. If you have several, run `sudo btmgmt info` to identify the one you want. For `hci1`, run `sudo .venv/bin/python pair.py --index 1`. The tool reads the keyboard's temporary pairing key over USB, pairs with the selected adapter, and installs the authenticated encryption keys for both addresses the keyboard reports over USB. Some units use a different address for typing after the cable is removed. The tool preserves existing BlueZ service records and registers the keyboard’s HID service for reconnect.
 
 **Other service managers.** The tool recognizes systemd, OpenRC, and a SysV service at `/etc/init.d/bluetooth`. For runit, s6, or a custom installation, stop `bluetoothd` using your service manager, run `sudo .venv/bin/python pair.py --manual-service`, restart the daemon, and run `bluetoothctl power on`. Restart the daemon even if pairing reports an error.
 
 ## 4. Unplug and verify
 
-Unplug the cable and tap Shift to wake the keyboard. Open a text editor and type. If it does not connect, replace `ADDRESS` below with the keyboard's Bluetooth address printed by the tool. Use the six colon-separated pairs of digits, without a suffix.
+Unplug the cable, wait a few seconds, and tap Shift once. BlueZ should reconnect automatically. Type in a text editor to verify. To check the connection, replace `ADDRESS` with the value printed beside `Wireless keyboard address`.
 
 ```sh
-bluetoothctl connect ADDRESS
 bluetoothctl info ADDRESS
 ```
 
