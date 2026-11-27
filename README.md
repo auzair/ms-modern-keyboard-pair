@@ -2,6 +2,26 @@
 
 This tool pairs the rechargeable Microsoft Modern Keyboard with Fingerprint ID (USB ID `045e:0815`) over Bluetooth using its USB data cable. You need the keyboard, a Linux computer with Bluetooth Low Energy, an internet connection for setup, and administrator access. After wireless typing works, you can install the optional Bluetooth fingerprint driver, enroll a finger in Plasma or with fprintd, and test login. [Fingerprint setup](fingerprint/README.md)
 
+## Guided installation
+
+From a terminal in your Linux desktop session, run:
+
+```sh
+git clone https://github.com/auzair/ms-modern-keyboard-pair.git
+cd ms-modern-keyboard-pair
+./install.sh
+```
+
+If you already cloned this repository, run `git pull --ff-only` and `./install.sh` there. Run as your normal user. The installer calls sudo for system changes. It installs dependencies, guides you through USB pairing and unplugging, checks wireless reconnect, downloads and checks the Microsoft engine, builds both components, and enrolls and verifies your right index. A successful fresh scan prints **verify-match**. Existing enrollment for the selected finger is reused.
+
+- Already paired? Run `./install.sh --paired ADDRESS` using the **wireless** keyboard address. To find it while unplugged, run `bluetoothctl devices Connected`.
+- Prefer another finger? Use `./install.sh --finger left-index-finger`. After installation, enroll another finger without rebuilding with `/usr/bin/python3 -I fingerprint/enroll.py left-index-finger`.
+- Only need typing? Use `./install.sh --pair-only`. Use `--index 1` to pair with hci1.
+- Full setup requires x86-64 Linux with systemd, sudo and internet access. The installer includes package steps for Fedora, Debian/Ubuntu and Arch families. Fedora 45 is the hardware-tested platform. Other distributions with the prerequisites installed can use `--skip-packages`.
+- Login policy is managed by your distribution. After the verification test, follow the [desktop login and PAM instructions](fingerprint/README.md#6-enable-fingerprint-authentication-for-your-desktop).
+
+The following sections describe manual pairing and troubleshooting.
+
 ## 1. Install the prerequisites
 
 Use the command for your distribution. These commands assume that your account can run `sudo`. If you use a root shell instead, omit `sudo`. Run the later download and virtual environment steps as your ordinary user.

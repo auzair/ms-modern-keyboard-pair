@@ -4,6 +4,8 @@ This is an optional driver for the Microsoft Modern Keyboard with Fingerprint ID
 
 **Tested on hardware:** Fedora 45 x86-64, BlueZ 5.88, libfprint 1.94.100, fprintd 1.94.5 and KDE Plasma. Both index fingers enrolled and verified with the cable unplugged. Plasma’s fingerprint PAM service also accepted a fresh right-index scan. The runtime uses systemd, BlueZ, a local Podman image and the x64 Fingerprint Cards engine from Microsoft’s driver package. Other x86-64 systemd distributions can build the source. ARM, non-systemd fingerprint installations, additional readers and other display managers have not been hardware-tested.
 
+For automatic setup, run `./install.sh` from the repository root. The [guided installation](../README.md#guided-installation) handles these builds and enrollment. The commands below are the manual alternative.
+
 ## 1. Install host packages
 
 Run commands from the **root of this repository**. Use the system Python for the fingerprint driver. The virtual environment in the pairing guide is only needed for pairing.
