@@ -5,6 +5,7 @@ import subprocess
 from install_bond import install
 import os
 from pathlib import Path
+import shutil
 import select
 import sys
 import time
@@ -15,8 +16,6 @@ from bumble.host import Host
 from bumble.pairing import PairingConfig
 from bumble.smp import OobLegacyContext
 from bumble.transport import open_transport
-
-
 
 
 
@@ -93,22 +92,46 @@ async def pair(index):
                 await connection.disconnect()
 
 
+def service_command(manual):
+    if manual:
+        if any(path.read_text().strip() == "bluetoothd" for path in Path("/proc").glob("[0-9]*/comm") if path.exists()):
+            sys.exit("Stop bluetoothd first when using --manual-service.")
+        return None
+    if Path("/run/systemd/system").is_dir() and shutil.which("systemctl"):
+        subprocess.run(["systemctl", "is-active", "--quiet", "bluetooth"], check=True)
+        return lambda action: ["systemctl", action, "bluetooth"]
+    if Path("/run/openrc").is_dir() and shutil.which("rc-service"):
+        subprocess.run(["rc-service", "bluetooth", "status"], check=True)
+        return lambda action: ["rc-service", "bluetooth", action]
+    if os.access("/etc/init.d/bluetooth", os.X_OK):
+        subprocess.run(["/etc/init.d/bluetooth", "status"], check=True)
+        return lambda action: ["/etc/init.d/bluetooth", action]
+    sys.exit("Stop bluetoothd with your service manager and rerun with --manual-service.")
+
+
 if __name__ == "__main__":
     os.umask(0o077)
     parser = argparse.ArgumentParser(description="Pair a wired Microsoft Modern Keyboard with Fingerprint ID on Linux")
     parser.add_argument("--index", type=int, default=0, help="Bluetooth controller number (default 0)")
+    parser.add_argument("--manual-service", action="store_true", help="manage bluetoothd yourself")
     args = parser.parse_args()
     if os.geteuid() != 0:
         sys.exit("Run with sudo using the virtual environment's Python.")
     keyboard()
     if not Path(f"/sys/class/bluetooth/hci{args.index}").exists():
         sys.exit("Bluetooth controller unavailable")
-    subprocess.run(["systemctl", "is-active", "--quiet", "bluetooth"], check=True)
-    subprocess.run(["systemctl", "stop", "bluetooth"], check=True)
+    if not shutil.which("btmgmt"):
+        sys.exit("Install the BlueZ btmgmt utility first.")
+    service = service_command(args.manual_service)
+    if service:
+        subprocess.run(service("stop"), check=True)
     try:
-        subprocess.run(["btmgmt", "--index", str(args.index), "--timeout", "6", "power", "off"], check=True)
+        subprocess.run(["btmgmt", "--index", str(args.index), "power", "off"], check=True)
         asyncio.run(pair(args.index))
     finally:
-        subprocess.run(["systemctl", "start", "bluetooth"], check=True)
-        subprocess.run(["btmgmt", "--index", str(args.index), "--timeout", "6", "power", "on"])
+        if service:
+            subprocess.run(service("start"), check=True)
+            subprocess.run(["btmgmt", "--index", str(args.index), "power", "on"], check=True)
+        else:
+            print("Restart bluetoothd and power on the controller.")
     print("Unplug the keyboard, press Shift, and connect to the printed peer in Bluetooth settings.")
